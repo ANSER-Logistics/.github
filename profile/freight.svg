@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="216" viewBox="0 0 1040 216" role="img" aria-labelledby="title desc">
+  <title id="title">ANSER Logistics</title>
+  <desc id="desc">A freight route connects two depots beside the ANSER Logistics wordmark.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#324a56" stroke-width="1"/>
+    </pattern>
+    <g id="crate" stroke="#b6d4d5" stroke-width="2" stroke-linejoin="round">
+      <path d="m0 0 30-15L60 0 30 16Z" fill="#365360"/>
+      <path d="m0 0 30 16v32L0 32Z" fill="#263f4b"/>
+      <path d="m30 16 30-16v32L30 48Z" fill="#19303c"/>
+      <path d="m12-6 30 15v10l6-3V6L18-9" fill="#eea561" stroke="none"/>
+    </g>
+  </defs>
+  <rect width="1040" height="216" rx="16" fill="#142c38"/>
+  <path d="M530 0h494q16 0 16 16v184q0 16-16 16H440Z" fill="url(#grid)"/>
+  <path d="M49 41h65" stroke="#f3ab66" stroke-width="5"/>
+  <g font-family="Segoe UI,Arial,sans-serif" fill="#f6f3e8">
+    <text x="45" y="127" font-size="84" font-weight="750" letter-spacing="-3">ANSER</text>
+    <text x="51" y="168" font-size="26" font-weight="550" letter-spacing="7" fill="#c3d8d8">LOGISTICS</text>
+  </g>
+  <path d="m563 151 63-33 64 32 129-68 55 28 82-42" fill="none" stroke="#f3ab66" stroke-width="4" stroke-linejoin="round" stroke-dasharray="8 5"/>
+  <g fill="#142c38" stroke="#f3ab66" stroke-width="4"><circle cx="563" cy="151" r="7"/><circle cx="956" cy="68" r="7"/></g>
+  <use href="#crate" x="693" y="90"/><use href="#crate" x="753" y="90"/>
+  <use href="#crate" x="723" y="106"/><use href="#crate" x="723" y="74"/>
+</svg>
