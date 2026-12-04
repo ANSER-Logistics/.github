@@ -44,3 +44,7 @@ Thứ Hai 08:00 (giờ Việt Nam), workflow `Nhịp tuần` đăng một issue 
 ## 6. Cấu hình cần bấm tay một lần (GitHub không cho đặt qua API)
 
 Trong từng bảng công việc: **⋯ → Workflows**, bật *Item added to project* (Status = `Todo`), *Item closed* (Status = `Done` hoặc `Đã xong`), *Pull request merged* (như trên) và *Auto-add to project* cho repo tương ứng. Khi đó cột trạng thái tự chạy, không ai phải kéo thẻ bằng tay.
+
+## 7. Nhân sự theo dõi của chủ dự án
+
+`hoanglongabudhabi-dotcom` theo dõi tiến độ thay chủ dự án: được `@` trên các việc đang mở, báo lại chủ dự án khi có thay đổi, kẹt hoặc trễ hạn, và có quyền đọc bảng công việc. Không quyết thay chủ dự án, không gộp PR. **[ĐỀ XUẤT]** cho tới khi chủ dự án xác nhận.
