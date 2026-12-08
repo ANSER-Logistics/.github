@@ -13,8 +13,9 @@ Closes #
 
 ## Kiểm tra (dán kết quả thật, đỏ thì nói đỏ)
 
-```
 <!-- lệnh đã chạy và kết quả -->
+```
+
 ```
 
 ## Trước khi xin duyệt

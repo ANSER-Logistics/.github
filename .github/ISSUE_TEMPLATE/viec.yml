@@ -44,8 +44,7 @@ body:
       label: Cần GPU không
       options:
         - Không
-        - Colab
-        - Máy thuê
+        - Pod RunPod
     validations:
       required: true
   - type: dropdown
