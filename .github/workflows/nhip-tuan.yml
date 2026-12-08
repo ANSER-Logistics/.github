@@ -1,7 +1,8 @@
 name: Nhịp tuần
 
 # Mỗi sáng thứ Hai (08:00 giờ Việt Nam) dựng bảng "ai đang chờ ai" cho các repo công khai của tổ chức (repo riêng tư như anser-brain-docs không đọc được bằng token này)
-# và đăng thành một issue. CHỈ ĐỌC các repo khác; việc duy nhất ghi ra là issue trong repo này.
+# và đăng thành một bài Discussions (danh mục Announcements, đổi ở `DANH_MUC`) trong repo này. CHỈ ĐỌC các repo khác; việc duy nhất ghi ra là bài đó.
+# Discussions thay cho issue: bảng tuần là thông báo để đọc, không phải việc cần đóng, nên không làm nhiễu danh sách issue.
 # Chạy tay được bằng nút "Run workflow" để thử.
 #
 # Lưu ý: GitHub tự tắt workflow theo lịch ở repo công khai sau 60 ngày không có hoạt động.
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  issues: write
+  discussions: write
   contents: read
 
 concurrency:
@@ -25,6 +26,7 @@ env:
   GH_REPO: ${{ github.repository }}
   REPOS: 'ANSER-Logistics/ANSER_AI_Logistics ANSER-Logistics/ANSER-logistics-body'
   NGUOI_NHAN: PCBoiz
+  DANH_MUC: Announcements
 
 jobs:
   nhip-tuan:
@@ -40,22 +42,31 @@ jobs:
           # $REPOS cố ý không có ngoặc kép để tách thành từng repo.
           bash scripts/nhip-tuan.sh $REPOS | tr -d '`' > nhip-tuan.txt
 
-      - name: Đăng issue và đóng issue tuần trước
+      - name: Đăng bài Discussions
         run: |
           set -euo pipefail
           NGAY=$(TZ=Asia/Ho_Chi_Minh date +%F)
-          gh label create nhip-tuan --description "Bảng nhịp tuần tự sinh" --color 5319e7 --force >/dev/null
           {
-            echo 'Tự sinh từ `scripts/nhip-tuan.sh`. Chỉ đọc, không đổi gì trên các repo. Mốc ngày là [ĐỀ XUẤT].'
+            # Discussions không có người nhận: nhắc tên để người đó được báo.
+            echo "@$NGUOI_NHAN tự sinh từ \`scripts/nhip-tuan.sh\`. Chỉ đọc, không đổi gì trên các repo. Mốc ngày là [ĐỀ XUẤT]."
             echo
             echo '````text'
             cat nhip-tuan.txt
             echo '````'
           } > body.md
-          MOI=$(gh issue create --title "Nhịp tuần $NGAY" --label nhip-tuan --assignee "$NGUOI_NHAN" --body-file body.md)
-          SO_MOI=${MOI##*/}
-          for n in $(gh issue list --label nhip-tuan --state open --json number --jq '.[].number'); do
-            [ "$n" = "$SO_MOI" ] && continue
-            gh issue close "$n" --comment "Thay bằng $MOI" >/dev/null
-          done
-          echo "Đã đăng $MOI"
+          gh api graphql -f owner="${GH_REPO%/*}" -f name="${GH_REPO#*/}" -f query='
+            query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) { id discussionCategories(first: 25) { nodes { id name } } }
+            }' > repo.json
+          REPO_ID=$(jq -r '.data.repository.id' repo.json)
+          CAT_ID=$(jq -r --arg c "$DANH_MUC" '.data.repository.discussionCategories.nodes[] | select(.name == $c) | .id' repo.json)
+          if [ -z "$CAT_ID" ]; then
+            echo "::error::Repo chưa bật Discussions hoặc không có danh mục '$DANH_MUC'"
+            exit 1
+          fi
+          URL=$(gh api graphql -f repo="$REPO_ID" -f cat="$CAT_ID" -f title="Nhịp tuần $NGAY" -F body=@body.md -f query='
+            mutation($repo: ID!, $cat: ID!, $title: String!, $body: String!) {
+              createDiscussion(input: {repositoryId: $repo, categoryId: $cat, title: $title, body: $body}) { discussion { url } }
+            }' --jq '.data.createDiscussion.discussion.url')
+          echo "Đã đăng $URL"
+          echo "Đã đăng $URL" >> "$GITHUB_STEP_SUMMARY"
