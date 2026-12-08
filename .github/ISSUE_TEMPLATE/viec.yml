@@ -1,0 +1,59 @@
+name: Việc cần làm
+description: Một việc có người nhận và có điều kiện xong kiểm chứng được
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: muc-tieu
+    attributes:
+      label: Mục tiêu
+      description: Việc gì, vì sao. Một đến ba câu.
+    validations:
+      required: true
+  - type: textarea
+    id: xong-khi
+    attributes:
+      label: Xong khi
+      description: >-
+        Một lệnh hoặc một con số nói đúng/sai, không phải "cải thiện". Ví dụ: `pytest tests/test_x.py` xanh,
+        hoặc p95 dưới 3 giây trên bộ đo nào.
+    validations:
+      required: true
+  - type: input
+    id: bi-chan-boi
+    attributes:
+      label: Bị chặn bởi
+      description: Số issue, người, hoặc "không".
+    validations:
+      required: true
+  - type: dropdown
+    id: uoc-luong
+    attributes:
+      label: Ước lượng
+      description: Việc lớn hơn ba ngày thì tách ra trước khi nhận.
+      options:
+        - Dưới 2 giờ
+        - Nửa ngày
+        - Một ngày
+        - Hai đến ba ngày
+        - Hơn ba ngày (cần tách)
+    validations:
+      required: true
+  - type: dropdown
+    id: can-gpu
+    attributes:
+      label: Cần GPU không
+      options:
+        - Không
+        - Pod RunPod
+    validations:
+      required: true
+  - type: dropdown
+    id: dung-du-lieu-khach
+    attributes:
+      label: Có đụng dữ liệu khách hoặc ràng buộc R2 không
+      description: Nếu có, nói rõ ở phần Mục tiêu và không dán dữ liệu thật vào issue.
+      options:
+        - Không
+        - Có
+    validations:
+      required: true
