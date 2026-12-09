@@ -24,7 +24,7 @@ concurrency:
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
-  REPOS: 'ANSER-Logistics/ANSER_AI_Logistics ANSER-Logistics/ANSER-logistics-body'
+  REPOS: 'ANSER-Logistics/ANSER_AI_Logistics ANSER-Logistics/ANSER-logistics-body ANSER-Logistics/.github'
   NGUOI_NHAN: PCBoiz
   DANH_MUC: Announcements
 
@@ -38,7 +38,7 @@ jobs:
       - name: Dựng báo cáo
         run: |
           set -euo pipefail
-          # Tiêu đề PR là dữ liệu không tin cậy: bỏ dấu backtick để không phá khung code của issue.
+          # Tiêu đề PR là dữ liệu không tin cậy: bỏ dấu backtick để không phá khung code của bài viết.
           # $REPOS cố ý không có ngoặc kép để tách thành từng repo.
           bash scripts/nhip-tuan.sh $REPOS | tr -d '`' > nhip-tuan.txt
 
