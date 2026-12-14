@@ -35,7 +35,7 @@ for REPO in "$@"; do
   # Lay tung PR: them `commits` vao `gh pr list` vuot tran 500.000 node cua GraphQL.
   DAY_CUOI='{}'
   for n in $(echo "$PRS" | jq -r '.[] | select(.reviewDecision == "CHANGES_REQUESTED") | .number'); do
-    t=$(gh pr view "$n" -R "$REPO" --json commits --jq '.commits[-1].committedDate')
+    t=$(gh pr view "$n" -R "$REPO" --json commits --jq '.commits[-1].committedDate // ""')
     DAY_CUOI=$(echo "$DAY_CUOI" | jq -c --arg n "$n" --arg t "$t" '. + {($n): $t}')
   done
 
