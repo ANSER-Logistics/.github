@@ -31,6 +31,13 @@ for REPO in "$@"; do
   PRS=$(gh pr list -R "$REPO" --state open --limit 100 \
     --json number,title,author,createdAt,isDraft,reviewDecision,mergeable,statusCheckRollup,latestReviews)
   ISSUES=$(gh issue list -R "$REPO" --state open --limit 300 --json number,assignees,labels)
+  # Lan day commit cuoi cua cac PR bi yeu cau sua, de tach "tac gia chua sua" khoi "da sua, cho duyet lai".
+  # Lay tung PR: them `commits` vao `gh pr list` vuot tran 500.000 node cua GraphQL.
+  DAY_CUOI='{}'
+  for n in $(echo "$PRS" | jq -r '.[] | select(.reviewDecision == "CHANGES_REQUESTED") | .number'); do
+    t=$(gh pr view "$n" -R "$REPO" --json commits --jq '.commits[-1].committedDate // ""')
+    DAY_CUOI=$(echo "$DAY_CUOI" | jq -c --arg n "$n" --arg t "$t" '. + {($n): $t}')
+  done
 
   echo
   echo "[1] SAN SANG GOP: da duoc duyet, khong xung dot, check xanh (chi con bam gop)"
@@ -52,16 +59,26 @@ for REPO in "$@"; do
     | if length == 0 then "  (khong co)" else .[] | "  #\(.number)  \(.author.login)  mergeable=\(.mergeable)  \(.title[0:60])" end'
 
   echo
-  echo "[3] CHO TAC GIA SUA: bi yeu cau sua qua $NGAY_CHO_SUA ngay"
-  echo "$PRS" | jq -r --argjson ngay "$NGAY_CHO_SUA" '
+  # Moc cua moi PR bi yeu cau sua: lan yeu cau sua moi nhat (t) va lan day commit cuoi (day).
+  YEU_CAU_SUA=$(echo "$PRS" | jq -c --argjson day "$DAY_CUOI" '
     now as $now
     | [ .[] | select(.reviewDecision == "CHANGES_REQUESTED")
             | . as $p
             | ([ .latestReviews[]? | select(.state == "CHANGES_REQUESTED") | .submittedAt ] | max) as $t
             | select($t != null)
-            | {n: $p.number, a: $p.author.login, d: (($now - ($t | fromdateiso8601)) / 86400 | floor), t: $p.title}
-            | select(.d >= $ngay) ]
-    | sort_by(-.d)
+            | {n: $p.number, a: $p.author.login, t: $p.title, cr: $t, day: ($day[$p.number | tostring] // "")}
+            | .da_sua = (.day > .cr)
+            | .d = (($now - ((if .da_sua then .day else .cr end) | fromdateiso8601)) / 86400 | floor) ]')
+
+  echo "[3] CHO TAC GIA SUA: bi yeu cau sua qua $NGAY_CHO_SUA ngay, chua day commit nao sau do"
+  echo "$YEU_CAU_SUA" | jq -r --argjson ngay "$NGAY_CHO_SUA" '
+    [ .[] | select((.da_sua | not) and .d >= $ngay) ] | sort_by(-.d)
+    | if length == 0 then "  (khong co)" else .[] | "  #\(.n)  \(.a)  \(.d) ngay  \(.t[0:60])" end'
+
+  echo
+  echo "[3b] DA SUA, CHO DUYET LAI: tac gia da day commit sau lan yeu cau sua (so ngay tinh tu lan day)"
+  echo "$YEU_CAU_SUA" | jq -r '
+    [ .[] | select(.da_sua) ] | sort_by(-.d)
     | if length == 0 then "  (khong co)" else .[] | "  #\(.n)  \(.a)  \(.d) ngay  \(.t[0:60])" end'
 
   echo

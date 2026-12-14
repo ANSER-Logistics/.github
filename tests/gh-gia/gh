@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# gh gia cho test: tra du lieu mau trong $FIXTURE thay vi goi GitHub.
+set -euo pipefail
+case "${1:-} ${2:-}" in
+  "pr list") cat "$FIXTURE/prs.json" ;;
+  "issue list") cat "$FIXTURE/issues.json" ;;
+  "pr view")
+    n=$3
+    shift 3
+    expr=.
+    while [ "$#" -gt 0 ]; do
+      [ "$1" = --jq ] && expr=$2
+      shift
+    done
+    jq -r "$expr" "$FIXTURE/pr-$n.json"
+    ;;
+  *) echo "gh gia: khong ho tro lenh: $*" >&2; exit 1 ;;
+esac

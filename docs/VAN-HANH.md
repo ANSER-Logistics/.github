@@ -34,7 +34,7 @@ Bảng Body: `Todo` → `Đang làm` → `Đã xong`, kèm cỡ việc nhẹ, v�
 
 ## 4. Nhịp tuần
 
-Thứ Hai 08:00 (giờ Việt Nam), workflow `Nhịp tuần` đăng một bài Discussions (danh mục Announcements) gồm: PR sẵn sàng gộp, PR đã duyệt nhưng không gộp được, PR bị yêu cầu sửa lâu, PR chưa ai duyệt, PR nháp quá 7 ngày, và tải theo người (kèm số issue chưa có người nhận hoặc chưa có nhãn). Dùng nó làm nền cho buổi chia việc đầu tuần. Mốc ngày là [ĐỀ XUẤT], sửa ở `scripts/nhip-tuan.sh`.
+Thứ Hai 08:00 (giờ Việt Nam), workflow `Nhịp tuần` đăng một bài Discussions (danh mục Announcements) gồm: PR sẵn sàng gộp, PR đã duyệt nhưng không gộp được, PR bị yêu cầu sửa lâu mà tác giả chưa sửa, PR tác giả đã sửa và đang chờ duyệt lại, PR chưa ai duyệt, PR nháp quá 7 ngày, và tải theo người (kèm số issue chưa có người nhận hoặc chưa có nhãn). Dùng nó làm nền cho buổi chia việc đầu tuần. Mốc ngày là [ĐỀ XUẤT], sửa ở `scripts/nhip-tuan.sh`.
 
 ## 5. Quy tắc an toàn (repo công khai)
 

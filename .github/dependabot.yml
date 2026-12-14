@@ -1,0 +1,10 @@
+# Giữ các action trong workflow (actions/checkout...) ở bản mới, mỗi tháng một PR gộp chung.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

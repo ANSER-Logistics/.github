@@ -40,6 +40,7 @@ jobs:
           set -euo pipefail
           # Tiêu đề PR là dữ liệu không tin cậy: bỏ dấu backtick để không phá khung code của bài viết.
           # $REPOS cố ý không có ngoặc kép để tách thành từng repo.
+          # shellcheck disable=SC2086
           bash scripts/nhip-tuan.sh $REPOS | tr -d '`' > nhip-tuan.txt
 
       - name: Đăng bài Discussions
@@ -54,6 +55,7 @@ jobs:
             cat nhip-tuan.txt
             echo '````'
           } > body.md
+          # shellcheck disable=SC2016 # $owner, $repo... trong ngoặc đơn là biến GraphQL
           gh api graphql -f owner="${GH_REPO%/*}" -f name="${GH_REPO#*/}" -f query='
             query($owner: String!, $name: String!) {
               repository(owner: $owner, name: $name) { id discussionCategories(first: 25) { nodes { id name } } }
@@ -64,6 +66,7 @@ jobs:
             echo "::error::Repo chưa bật Discussions hoặc không có danh mục '$DANH_MUC'"
             exit 1
           fi
+          # shellcheck disable=SC2016 # $owner, $repo... trong ngoặc đơn là biến GraphQL
           URL=$(gh api graphql -f repo="$REPO_ID" -f cat="$CAT_ID" -f title="Nhịp tuần $NGAY" -F body=@body.md -f query='
             mutation($repo: ID!, $cat: ID!, $title: String!, $body: String!) {
               createDiscussion(input: {repositoryId: $repo, categoryId: $cat, title: $title, body: $body}) { discussion { url } }
