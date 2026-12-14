@@ -71,6 +71,9 @@ cat > "$D/prs.json" <<JSON
   {"number": 16, "title": "da giao nguoi duyet", "author": {"login": "dung"}, "createdAt": "$(truoc 2)", "isDraft": false,
    "reviewDecision": "REVIEW_REQUIRED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [],
    "reviewRequests": [{"__typename": "User", "login": "lan"}, {"__typename": "Team", "name": "body"}]},
+  {"number": 17, "title": "\"ngoac kep\" \\\\ \$(echo pwned) Tiếng Việt 🚀", "author": {"login": "dung"}, "createdAt": "$(truoc 3)", "isDraft": false,
+   "reviewDecision": "REVIEW_REQUIRED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH,
+   "latestReviews": [{"author": {"login": "lan"}, "state": "COMMENTED", "submittedAt": "$(truoc 1)"}]},
   {"number": 15, "title": "khong lay duoc commit", "author": {"login": "chi"}, "createdAt": "$(truoc 9)", "isDraft": false,
    "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]}
 ]
@@ -139,6 +142,10 @@ dung "[3] sap xep cho lau nhat len dau" [ "$DAU" = "#7" ]
 # [4] chua ai duyet qua 1 ngay, khong tinh nhap
 co "[4]" "#12  dung  3 ngay  chua ai duyet"
 co "[4]" "#16  dung  2 ngay  da giao nguoi duyet"
+# Chi co binh luan van la chua duyet; tieu de la du lieu la: in nguyen van, khong chay $(...).
+co "[4]" '#17  dung  3 ngay  "ngoac kep" \ $(echo pwned) Tiếng Việt 🚀'
+co "[0]" "(chua giao nguoi duyet): duyet #12 (3 ngay); duyet #17 (3 ngay)"
+khong_co "[0]" "lan: duyet #17"                 # nguoi chi binh luan khong tu thanh nguoi duyet
 khong_co "[4]" "#13 "
 khong_co "[4]" "#14 "
 
@@ -164,8 +171,64 @@ for m in "[0]" "[1]" "[2]" "[3]" "[3b]" "[4]" "[5]"; do co "$m" "(khong co)"; do
 co "[6]" "chua co nguoi nhan: 0 issue"
 
 # ---------------------------------------------------------------------------------------------
+echo "== Repo khong bao ve nhanh: reviewDecision rong, suy tu review; tai khoan da xoa"
+D="$TAM/khong-bao-ve"
+mkdir -p "$D"
+cat > "$D/prs.json" <<JSON
+[
+  {"number": 1, "title": "da duyet", "author": {"login": "an"}, "createdAt": "$(truoc 2)", "isDraft": false,
+   "reviewDecision": "", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH,
+   "latestReviews": [{"author": {"login": "lan"}, "state": "APPROVED", "submittedAt": "$(truoc 1)"}]},
+  {"number": 2, "title": "bi yeu cau sua", "author": {"login": "chi"}, "createdAt": "$(truoc 9)", "isDraft": false,
+   "reviewDecision": "", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH,
+   "latestReviews": [{"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]},
+  {"number": 3, "title": "tac gia da xoa tai khoan", "author": null, "createdAt": "$(truoc 3)", "isDraft": false,
+   "reviewDecision": "", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": []},
+  {"number": 4, "title": "mot duyet mot yeu cau sua", "author": {"login": "chi"}, "createdAt": "$(truoc 9)", "isDraft": false,
+   "reviewDecision": "", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH,
+   "latestReviews": [{"author": {"login": "an"}, "state": "APPROVED", "submittedAt": "$(truoc 4)"},
+                     {"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 4)"}]}
+]
+JSON
+echo "{\"commits\": [{\"committedDate\": \"$(truoc 6)\"}]}" > "$D/pr-2.json"
+echo "{\"commits\": [{\"committedDate\": \"$(truoc 2)\"}]}" > "$D/pr-4.json"
+echo '[]' > "$D/issues.json"
+chay "$D" org/khong-bao-ve
+co "[1]" "#1  an  da duyet"
+co "[3]" "#2  chi  5 ngay  bi yeu cau sua"
+co "[3b]" "#4  chi  2 ngay  mot duyet mot yeu cau sua"   # co yeu cau sua thi chua duoc gop, du co nguoi duyet
+khong_co "[1]" "#4 "
+co "[4]" "#3  (tai khoan da xoa)  3 ngay"
+co "[6]" "(tai khoan da xoa)  issue=0  pr=1"
+co "[0]" "lan: duyet lai #4 (2 ngay)"
+co "[0]" "(chua giao nguoi duyet): duyet #3 (3 ngay)"
+
+# ---------------------------------------------------------------------------------------------
+echo "== Repo lon: cham tran 100 PR / 300 issue thi bao; JSON > 128 KB khong vo tran tham so"
+D="$TAM/lon"
+mkdir -p "$D"
+DEM=$(printf 'x%.0s' {1..1500})   # ten check dai: 100 PR ~ 160 KB, nhu repo that co nhieu check
+for i in $(seq 1 100); do
+  echo "{\"number\": $i, \"title\": \"pr $i\", \"author\": {\"login\": \"u$((i % 7))\"}, \"createdAt\": \"$(truoc 0)\", \"isDraft\": false,
+    \"reviewDecision\": \"REVIEW_REQUIRED\", \"mergeable\": \"MERGEABLE\", \"statusCheckRollup\": [{\"conclusion\": \"SUCCESS\", \"name\": \"$DEM\"}], \"latestReviews\": []}"
+done | jq -s . > "$D/prs.json"
+seq 1 300 | jq -s 'map({number: ., assignees: [], labels: []})' > "$D/issues.json"
+BAT_DAU=$SECONDS
+chay "$D" org/lon
+dung "du lieu mau that su lon hon 128 KB" [ "$(wc -c < "$D/prs.json")" -gt 131072 ]
+dung "100 PR chay duoi 20 giay" [ $((SECONDS - BAT_DAU)) -lt 20 ]
+dung "canh bao tran PR" grep -q "CANH BAO: chi doc 100 PR" "$TAM/ra.txt"
+dung "canh bao tran issue" grep -q "CANH BAO: chi doc 300 issue" "$TAM/ra.txt"
+co "[6]" "chua co nguoi nhan: 300 issue"
+co "[6]" "u0  issue=0  pr=14"
+# Du lieu day du o tren duoi tran: khong canh bao.
+chay "$TAM/day-du" org/repo
+khong_canh_bao() { ! grep -q "CANH BAO" "$TAM/ra.txt"; }
+dung "duoi tran thi khong canh bao" khong_canh_bao
+
+# ---------------------------------------------------------------------------------------------
 echo "== Nhieu repo: moi repo mot khoi"
-chay "$D" org/mot org/hai
+chay "$TAM/trong" org/mot org/hai
 dung "in tieu de cho ca hai repo" [ "$(grep -c '^org/' "$TAM/ra.txt")" = 2 ]
 
 # ---------------------------------------------------------------------------------------------

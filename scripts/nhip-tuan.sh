@@ -22,6 +22,8 @@ fi
 for cmd in gh jq; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Thieu $cmd" >&2; exit 2; }
 done
+# jq.exe ban Windows in CRLF: bo \r de so PR va so dem doc vao bien khong dinh "\r".
+jq() { command jq "$@" | tr -d '\r'; }
 
 for REPO in "$@"; do
   echo "=============================================================="
@@ -31,6 +33,16 @@ for REPO in "$@"; do
   PRS=$(gh pr list -R "$REPO" --state open --limit 100 \
     --json number,title,author,createdAt,isDraft,reviewDecision,mergeable,statusCheckRollup,latestReviews,reviewRequests)
   ISSUES=$(gh issue list -R "$REPO" --state open --limit 300 --json number,assignees,labels)
+  [ "$(echo "$PRS" | jq length)" -lt 100 ] || echo "CANH BAO: chi doc 100 PR mo dau tien, cac muc duoi day co the thieu"
+  [ "$(echo "$ISSUES" | jq length)" -lt 300 ] || echo "CANH BAO: chi doc 300 issue mo dau tien, muc [6] co the thieu"
+  # Repo khong bao ve nhanh (nhu .github) tra reviewDecision rong ca khi PR da duoc duyet: suy tu review moi nhat
+  # cua tung nguoi nhu GitHub van lam. Tai khoan da xoa co the khong co login.
+  PRS=$(echo "$PRS" | jq -c 'map(
+    .author.login |= (if (. // "") == "" then "(tai khoan da xoa)" else . end)
+    | if (.reviewDecision // "") == "" then
+        .reviewDecision = ([.latestReviews[]?.state]
+          | if index("CHANGES_REQUESTED") then "CHANGES_REQUESTED" elif index("APPROVED") then "APPROVED" else null end)
+      else . end)')
   # Lan day commit cuoi cua cac PR bi yeu cau sua, de tach "tac gia chua sua" khoi "da sua, cho duyet lai".
   # Lay tung PR: them `commits` vao `gh pr list` vuot tran 500.000 node cua GraphQL.
   DAY_CUOI='{}'
@@ -59,7 +71,8 @@ for REPO in "$@"; do
                                 day: ($day[.number | tostring] // "")}
                        | .da_sua = (.day > .cr)
                        | .d = ngay(if .da_sua then .day else .cr end) ],
-        chua_duyet: [ $mo[] | select((.latestReviews | length) == 0)
+        # Chi co review dang binh luan cung la chua ai duyet: PR van cho mot quyet dinh.
+        chua_duyet: [ $mo[] | select(.reviewDecision != "APPROVED" and .reviewDecision != "CHANGES_REQUESTED")
                       | gon + {d: ngay(.createdAt), duyet: [ .reviewRequests[]? | (.login // .name) ]}
                       | select(.d >= $cho_duyet) ],
         nhap_lau: [ .[] | select(.isDraft) | gon + {d: ngay(.createdAt)} | select(.d >= $nhap) ]
@@ -107,7 +120,7 @@ for REPO in "$@"; do
   in_muc duyet_lai "$DONG_NGAY"
 
   echo
-  echo "[4] CHUA AI DUYET: PR khong nhap, mo qua $NGAY_CHO_DUYET ngay, chua co review nao"
+  echo "[4] CHUA AI DUYET: PR khong nhap, mo qua $NGAY_CHO_DUYET ngay, chua ai duyet hay yeu cau sua"
   in_muc chua_duyet "$DONG_NGAY"
 
   echo
@@ -116,8 +129,10 @@ for REPO in "$@"; do
 
   echo
   echo "[6] TAI THEO NGUOI (issue mo duoc gan / PR mo cua tac gia)"
-  jq -rn --argjson issues "$ISSUES" --argjson prs "$PRS" '
-    ([ $issues[] | .assignees[]?.login ] | group_by(.) | map({(.[0]): length}) | add // {}) as $i
+  # Qua stdin, khong qua --argjson: 100 PR kem check de vuot tran do dai mot tham so (128 KB Linux, 32 KB Windows).
+  printf '%s\n%s\n' "$ISSUES" "$PRS" | jq -rs '
+    .[0] as $issues | .[1] as $prs
+    | ([ $issues[] | .assignees[]?.login ] | group_by(.) | map({(.[0]): length}) | add // {}) as $i
     | ([ $prs[] | .author.login ] | group_by(.) | map({(.[0]): length}) | add // {}) as $p
     | (($i | keys) + ($p | keys) | unique)
     | map({u: ., i: ($i[.] // 0), p: ($p[.] // 0)})

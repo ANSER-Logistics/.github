@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # gh gia cho test: tra du lieu mau trong $FIXTURE thay vi goi GitHub.
 set -euo pipefail
+jq() { command jq "$@" | tr -d '\r'; }   # jq.exe ban Windows in CRLF
 case "${1:-} ${2:-}" in
   "pr list") cat "$FIXTURE/prs.json" ;;
   "issue list") cat "$FIXTURE/issues.json" ;;
