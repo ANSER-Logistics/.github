@@ -1,0 +1,38 @@
+name: Lỗi
+description: Hệ thống làm sai hoặc làm không như đã hứa
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Không dán khoá, token, mật khẩu, dữ liệu khách hay nội dung họp. Ảnh chụp thì che trước khi đính kèm.
+  - type: textarea
+    id: hien-tuong
+    attributes:
+      label: Hiện tượng
+      description: Đã thấy gì, ở đâu, lúc nào.
+    validations:
+      required: true
+  - type: textarea
+    id: tai-hien
+    attributes:
+      label: Cách tái hiện
+      description: Các bước, lệnh, hoặc đầu vào tối thiểu. Ghi rõ `ENV` và commit đang chạy.
+    validations:
+      required: true
+  - type: textarea
+    id: mong-doi
+    attributes:
+      label: Mong đợi
+    validations:
+      required: true
+  - type: dropdown
+    id: muc-do
+    attributes:
+      label: Mức độ
+      options:
+        - Chặn pilot
+        - Trả kết quả sai
+        - Khó chịu nhưng vẫn dùng được
+    validations:
+      required: true

@@ -1,0 +1,4 @@
+# Không cho mở issue trống: issue trống là chỗ thông tin hay bị thiếu (xem
+# AGENTS.md §5.4: đo được 15/60 issue mở không có nhãn). Ba mẫu bên cạnh đủ cho
+# việc, lỗi và câu hỏi cần chủ dự án quyết.
+blank_issues_enabled: false
