@@ -143,6 +143,7 @@ dung "[3] sap xep cho lau nhat len dau" [ "$DAU" = "#7" ]
 co "[4]" "#12  dung  3 ngay  chua ai duyet"
 co "[4]" "#16  dung  2 ngay  da giao nguoi duyet"
 # Chi co binh luan van la chua duyet; tieu de la du lieu la: in nguyen van, khong chay $(...).
+# shellcheck disable=SC2016 # co y de nguyen \$(...) de kiem no khong bi chay
 co "[4]" '#17  dung  3 ngay  "ngoac kep" \ $(echo pwned) Tiếng Việt 🚀'
 co "[0]" "(chua giao nguoi duyet): duyet #12 (3 ngay); duyet #17 (3 ngay)"
 khong_co "[0]" "lan: duyet #17"                 # nguoi chi binh luan khong tu thanh nguoi duyet
