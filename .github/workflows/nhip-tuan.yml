@@ -40,6 +40,7 @@ jobs:
           set -euo pipefail
           # Tiêu đề PR là dữ liệu không tin cậy: bỏ dấu backtick để không phá khung code của bài viết.
           # $REPOS cố ý không có ngoặc kép để tách thành từng repo.
+          # shellcheck disable=SC2086
           bash scripts/nhip-tuan.sh $REPOS | tr -d '`' > nhip-tuan.txt
 
       - name: Đăng bài Discussions
