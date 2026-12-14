@@ -54,22 +54,25 @@ cat > "$D/prs.json" <<JSON
   {"number": 6, "title": "nhap da duyet", "author": {"login": "an"}, "createdAt": "$(truoc 10)", "isDraft": true,
    "reviewDecision": "APPROVED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"state": "APPROVED", "submittedAt": "$(truoc 0)"}]},
   {"number": 7, "title": "chua sua", "author": {"login": "chi"}, "createdAt": "$(truoc 9)", "isDraft": false,
-   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]},
+   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]},
   {"number": 8, "title": "da sua", "author": {"login": "chi"}, "createdAt": "$(truoc 9)", "isDraft": false,
-   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]},
+   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]},
   {"number": 9, "title": "moi bi yeu cau sua", "author": {"login": "chi"}, "createdAt": "$(truoc 9)", "isDraft": false,
-   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 1)"}]},
+   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 1)"}]},
   {"number": 10, "title": "hai nguoi yeu cau sua", "author": {"login": "chi"}, "createdAt": "$(truoc 12)", "isDraft": false,
    "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH,
-   "latestReviews": [{"state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 9)"}, {"state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 3)"}]},
+   "latestReviews": [{"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 9)"}, {"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 3)"}]},
   {"number": 12, "title": "chua ai duyet", "author": {"login": "dung"}, "createdAt": "$(truoc 3)", "isDraft": false,
    "reviewDecision": null, "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": []},
   {"number": 13, "title": "vua mo hom nay", "author": {"login": "dung"}, "createdAt": "$(truoc 0)", "isDraft": false,
    "reviewDecision": null, "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": []},
   {"number": 14, "title": "nhap moi", "author": {"login": "dung"}, "createdAt": "$(truoc 3)", "isDraft": true,
    "reviewDecision": null, "mergeable": "MERGEABLE", "statusCheckRollup": [], "latestReviews": []},
+  {"number": 16, "title": "da giao nguoi duyet", "author": {"login": "dung"}, "createdAt": "$(truoc 2)", "isDraft": false,
+   "reviewDecision": "REVIEW_REQUIRED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [],
+   "reviewRequests": [{"__typename": "User", "login": "lan"}, {"__typename": "Team", "name": "body"}]},
   {"number": 15, "title": "khong lay duoc commit", "author": {"login": "chi"}, "createdAt": "$(truoc 9)", "isDraft": false,
-   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]}
+   "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE", "statusCheckRollup": $XANH, "latestReviews": [{"author": {"login": "lan"}, "state": "CHANGES_REQUESTED", "submittedAt": "$(truoc 5)"}]}
 ]
 JSON
 echo "{\"commits\": [{\"committedDate\": \"$(truoc 8)\"}, {\"committedDate\": \"$(truoc 6)\"}]}" > "$D/pr-7.json"
@@ -85,6 +88,23 @@ cat > "$D/issues.json" <<'JSON'
 ]
 JSON
 chay "$D" org/repo
+
+# [0] viec cua tung nguoi: gom dung tu cac muc ben duoi, moi nguoi mot dong
+co "[0]" "an: go xung dot #2; dong hoac mo lai nhap #6 (10 ngay)"
+co "[0]" "binh: sua check #3; sua check #4"
+co "[0]" "chi: sua theo review #7 (5 ngay); sua theo review #15 (5 ngay); sua theo review #10 (3 ngay)"
+co "[0]" "lan: duyet lai #8 (1 ngay); duyet #16 (2 ngay)"   # nguoi yeu cau sua duyet lai; nguoi duoc giao duyet
+co "[0]" "body: duyet #16 (2 ngay)"                          # giao cho team
+co "[0]" "(chua giao nguoi duyet): duyet #12 (3 ngay)"
+co "[0]" "(nguoi gop): gop #1; gop #5"
+khong_co "[0]" "#9"                                          # duoi nguong thi khong thanh viec
+khong_co "[0]" "#13"
+khong_co "[0]" "#14"
+khong_co "[0]" "dung:"                                       # #12, #16 cho nguoi duyet, khong phai tac gia
+DAU=$(muc "[0]" | awk 'NR == 1 {print $1}')
+dung "[0] nguoi that len dau, xep theo ten" [ "$DAU" = "an:" ]
+CUOI=$(muc "[0]" | tail -2 | cut -c3 | tr -d '\n')
+dung "[0] nhom chua ro nguoi nam cuoi" [ "$CUOI" = "((" ]
 
 # [1] san sang gop: chi PR khong nhap, da duyet, khong xung dot, moi check xanh/bo qua.
 co "[1]" "#1  an  ${TEN_DAI:0:70}"
@@ -118,6 +138,7 @@ dung "[3] sap xep cho lau nhat len dau" [ "$DAU" = "#7" ]
 
 # [4] chua ai duyet qua 1 ngay, khong tinh nhap
 co "[4]" "#12  dung  3 ngay  chua ai duyet"
+co "[4]" "#16  dung  2 ngay  da giao nguoi duyet"
 khong_co "[4]" "#13 "
 khong_co "[4]" "#14 "
 
@@ -139,7 +160,7 @@ mkdir -p "$D"
 echo '[]' > "$D/prs.json"
 echo '[]' > "$D/issues.json"
 chay "$D" org/trong
-for m in "[1]" "[2]" "[3]" "[3b]" "[4]" "[5]"; do co "$m" "(khong co)"; done
+for m in "[0]" "[1]" "[2]" "[3]" "[3b]" "[4]" "[5]"; do co "$m" "(khong co)"; done
 co "[6]" "chua co nguoi nhan: 0 issue"
 
 # ---------------------------------------------------------------------------------------------
