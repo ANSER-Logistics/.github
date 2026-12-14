@@ -35,4 +35,5 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/nhip-tuan.sh ANSER-Logistics/ANSER_AI_Logistics ANSER-Logistics/ANSER-logistics-body > nhip-tuan.txt
+          cat nhip-tuan.txt
           { echo '```text'; cat nhip-tuan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
