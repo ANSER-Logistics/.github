@@ -29,7 +29,7 @@ for REPO in "$@"; do
   echo "=============================================================="
 
   PRS=$(gh pr list -R "$REPO" --state open --limit 100 \
-    --json number,title,author,createdAt,isDraft,reviewDecision,mergeable,statusCheckRollup,latestReviews)
+    --json number,title,author,createdAt,isDraft,reviewDecision,mergeable,statusCheckRollup,latestReviews,reviewRequests)
   ISSUES=$(gh issue list -R "$REPO" --state open --limit 300 --json number,assignees,labels)
   # Lan day commit cuoi cua cac PR bi yeu cau sua, de tach "tac gia chua sua" khoi "da sua, cho duyet lai".
   # Lay tung PR: them `commits` vao `gh pr list` vuot tran 500.000 node cua GraphQL.
@@ -39,68 +39,80 @@ for REPO in "$@"; do
     DAY_CUOI=$(echo "$DAY_CUOI" | jq -c --arg n "$n" --arg t "$t" '. + {($n): $t}')
   done
 
+  # Chia PR vao tung muc MOT lan: muc [0] va cac muc [1]-[5] cung in tu BANG nen khong the lech nhau.
+  BANG=$(echo "$PRS" | jq -c --argjson day "$DAY_CUOI" \
+    --argjson cho_duyet "$NGAY_CHO_DUYET" --argjson cho_sua "$NGAY_CHO_SUA" --argjson nhap "$NGAY_NHAP" '
+    def xanh: [.statusCheckRollup[]? | (.conclusion // .state)] | all(. == "SUCCESS" or . == "NEUTRAL" or . == "SKIPPED");
+    def ngay($t): (now - ($t | fromdateiso8601)) / 86400 | floor;
+    def gon: {n: .number, a: .author.login, t: .title};
+    map(select(.isDraft | not)) as $mo
+    | {
+        san_sang: [ $mo[] | select(.reviewDecision == "APPROVED" and .mergeable == "MERGEABLE" and xanh) | gon ],
+        khong_gop: [ $mo[] | select(.reviewDecision == "APPROVED" and (.mergeable != "MERGEABLE" or (xanh | not)))
+                     | gon + {m: .mergeable} ],
+        # Moi PR bi yeu cau sua: lan yeu cau sua moi nhat (cr), ai yeu cau (duyet), lan day commit cuoi (day).
+        yeu_cau_sua: [ .[] | select(.reviewDecision == "CHANGES_REQUESTED")
+                       | [ .latestReviews[]? | select(.state == "CHANGES_REQUESTED") ] as $cr
+                       | select($cr | length > 0)
+                       | gon + {cr: ($cr | map(.submittedAt) | max),
+                                duyet: ($cr | map(.author.login // "?") | unique),
+                                day: ($day[.number | tostring] // "")}
+                       | .da_sua = (.day > .cr)
+                       | .d = ngay(if .da_sua then .day else .cr end) ],
+        chua_duyet: [ $mo[] | select((.latestReviews | length) == 0)
+                      | gon + {d: ngay(.createdAt), duyet: [ .reviewRequests[]? | (.login // .name) ]}
+                      | select(.d >= $cho_duyet) ],
+        nhap_lau: [ .[] | select(.isDraft) | gon + {d: ngay(.createdAt)} | select(.d >= $nhap) ]
+      }
+    | .cho_sua = [ .yeu_cau_sua[] | select((.da_sua | not) and .d >= $cho_sua) ]
+    | .duyet_lai = [ .yeu_cau_sua[] | select(.da_sua) ]
+    | (.cho_sua, .duyet_lai, .chua_duyet, .nhap_lau) |= sort_by(-.d)')
+
+  in_muc() { # in_muc <khoa trong BANG> <dong jq cho moi PR>
+    echo "$BANG" | jq -r --arg k "$1" ".[\$k] | if length == 0 then \"  (khong co)\" else .[] | $2 end"
+  }
+  DONG_NGAY='"  #\(.n)  \(.a)  \(.d) ngay  \(.t[0:60])"'
+
+  echo
+  echo "[0] VIEC CUA TUNG NGUOI: gom tu cac muc [1]-[5] ben duoi"
+  echo "$BANG" | jq -r '
+    [ (.san_sang[] | {ai: "(nguoi gop)", viec: "gop #\(.n)"}),
+      (.khong_gop[] | {ai: .a, viec: "\(if .m != "MERGEABLE" then "go xung dot" else "sua check" end) #\(.n)"}),
+      (.cho_sua[] | {ai: .a, viec: "sua theo review #\(.n) (\(.d) ngay)"}),
+      (.duyet_lai[] | . as $p | .duyet[] | {ai: ., viec: "duyet lai #\($p.n) (\($p.d) ngay)"}),
+      (.chua_duyet[] | . as $p
+        | (if (.duyet | length) == 0 then ["(chua giao nguoi duyet)"] else .duyet end)[]
+        | {ai: ., viec: "duyet #\($p.n) (\($p.d) ngay)"}),
+      (.nhap_lau[] | {ai: .a, viec: "dong hoac mo lai nhap #\(.n) (\(.d) ngay)"}) ]
+    | if length == 0 then "  (khong co)" else
+        group_by(.ai)
+        | sort_by(.[0].ai | startswith("("))   # nguoi that truoc, nhom chua ro nguoi sau cung
+        | .[] | "  \(.[0].ai): \(map(.viec) | join("; "))"
+      end'
+
   echo
   echo "[1] SAN SANG GOP: da duoc duyet, khong xung dot, check xanh (chi con bam gop)"
-  echo "$PRS" | jq -r '
-    [ .[] | select(.isDraft | not)
-          | select(.reviewDecision == "APPROVED" and .mergeable == "MERGEABLE")
-          | select([.statusCheckRollup[]? | (.conclusion // .state)]
-                   | all(. == "SUCCESS" or . == "NEUTRAL" or . == "SKIPPED")) ]
-    | if length == 0 then "  (khong co)" else .[] | "  #\(.number)  \(.author.login)  \(.title[0:70])" end'
+  in_muc san_sang '"  #\(.n)  \(.a)  \(.t[0:70])"'
 
   echo
   echo "[2] DA DUYET NHUNG KHONG GOP DUOC: xung dot hoac check chua xanh"
-  echo "$PRS" | jq -r '
-    [ .[] | select(.isDraft | not)
-          | select(.reviewDecision == "APPROVED")
-          | select(.mergeable != "MERGEABLE"
-                   or ([.statusCheckRollup[]? | (.conclusion // .state)]
-                       | all(. == "SUCCESS" or . == "NEUTRAL" or . == "SKIPPED") | not)) ]
-    | if length == 0 then "  (khong co)" else .[] | "  #\(.number)  \(.author.login)  mergeable=\(.mergeable)  \(.title[0:60])" end'
+  in_muc khong_gop '"  #\(.n)  \(.a)  mergeable=\(.m)  \(.t[0:60])"'
 
   echo
-  # Moc cua moi PR bi yeu cau sua: lan yeu cau sua moi nhat (t) va lan day commit cuoi (day).
-  YEU_CAU_SUA=$(echo "$PRS" | jq -c --argjson day "$DAY_CUOI" '
-    now as $now
-    | [ .[] | select(.reviewDecision == "CHANGES_REQUESTED")
-            | . as $p
-            | ([ .latestReviews[]? | select(.state == "CHANGES_REQUESTED") | .submittedAt ] | max) as $t
-            | select($t != null)
-            | {n: $p.number, a: $p.author.login, t: $p.title, cr: $t, day: ($day[$p.number | tostring] // "")}
-            | .da_sua = (.day > .cr)
-            | .d = (($now - ((if .da_sua then .day else .cr end) | fromdateiso8601)) / 86400 | floor) ]')
-
   echo "[3] CHO TAC GIA SUA: bi yeu cau sua qua $NGAY_CHO_SUA ngay, chua day commit nao sau do"
-  echo "$YEU_CAU_SUA" | jq -r --argjson ngay "$NGAY_CHO_SUA" '
-    [ .[] | select((.da_sua | not) and .d >= $ngay) ] | sort_by(-.d)
-    | if length == 0 then "  (khong co)" else .[] | "  #\(.n)  \(.a)  \(.d) ngay  \(.t[0:60])" end'
+  in_muc cho_sua "$DONG_NGAY"
 
   echo
   echo "[3b] DA SUA, CHO DUYET LAI: tac gia da day commit sau lan yeu cau sua (so ngay tinh tu lan day)"
-  echo "$YEU_CAU_SUA" | jq -r '
-    [ .[] | select(.da_sua) ] | sort_by(-.d)
-    | if length == 0 then "  (khong co)" else .[] | "  #\(.n)  \(.a)  \(.d) ngay  \(.t[0:60])" end'
+  in_muc duyet_lai "$DONG_NGAY"
 
   echo
   echo "[4] CHUA AI DUYET: PR khong nhap, mo qua $NGAY_CHO_DUYET ngay, chua co review nao"
-  echo "$PRS" | jq -r --argjson ngay "$NGAY_CHO_DUYET" '
-    now as $now
-    | [ .[] | select(.isDraft | not)
-            | select((.latestReviews | length) == 0)
-            | {n: .number, a: .author.login, d: (($now - (.createdAt | fromdateiso8601)) / 86400 | floor), t: .title}
-            | select(.d >= $ngay) ]
-    | sort_by(-.d)
-    | if length == 0 then "  (khong co)" else .[] | "  #\(.n)  \(.a)  \(.d) ngay  \(.t[0:60])" end'
+  in_muc chua_duyet "$DONG_NGAY"
 
   echo
   echo "[5] NHAP QUA LAU: PR nhap qua $NGAY_NHAP ngay"
-  echo "$PRS" | jq -r --argjson ngay "$NGAY_NHAP" '
-    now as $now
-    | [ .[] | select(.isDraft)
-            | {n: .number, a: .author.login, d: (($now - (.createdAt | fromdateiso8601)) / 86400 | floor), t: .title}
-            | select(.d >= $ngay) ]
-    | sort_by(-.d)
-    | if length == 0 then "  (khong co)" else .[] | "  #\(.n)  \(.a)  \(.d) ngay  \(.t[0:60])" end'
+  in_muc nhap_lau "$DONG_NGAY"
 
   echo
   echo "[6] TAI THEO NGUOI (issue mo duoc gan / PR mo cua tac gia)"
