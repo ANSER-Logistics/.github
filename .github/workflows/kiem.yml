@@ -17,7 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck scripts/*.sh
+        run: shellcheck scripts/*.sh tests/*.sh tests/gh-gia/gh
+      - name: Test nhịp tuần (gh giả, dữ liệu mẫu)
+        run: bash tests/nhip-tuan.test.sh
       - name: actionlint (gồm shellcheck cho các bước `run:`)
         run: |
           bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
